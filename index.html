@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse;font-size:16px}th,td{border:1px solid 
 [hidden]{display:none!important}
 @media print{nav,button,.voice,.stats,.noprint{display:none!important}}
 </style></head><body><main>
-<h1>오늘의 건강 기록 <small style="font-size:16px;color:#2563eb">v6</small></h1><p class="sub" id="today"></p>
+<h1>오늘의 건강 기록 <small style="font-size:16px;color:#2563eb">v7</small></h1><p class="sub" id="today"></p>
 <div class="stats"><div>식사 기록<b id="c1"></b></div><div>혈당 기록<b id="c2"></b></div><div>인슐린 기록<b id="c3"></b></div><div>기록 날짜<b id="c4"></b></div></div>
 <div class="card info" id="status"></div>
 <div class="card voice"><h2>🎙️ 음성으로 기록하기</h2>
@@ -191,13 +191,14 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.querySe
 let ac=null,beeper=null,ringing=null,snooze=0;
 function sound(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();return ac}catch(e){return null}}
 // 부드러운 알람음(도-미-솔)과 음성 안내
+let rings=0;
 function beep(){
   if(!sound())return;
   [523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*0.28;o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.5,t+0.04);g.gain.exponentialRampToValueAtTime(0.0001,t+0.9);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1)});
-  if(window.speechSynthesis){const u=new SpeechSynthesisUtterance('혈당 체크할 시간이에요');u.lang='ko-KR';u.rate=0.9;setTimeout(()=>{if(ringing){speechSynthesis.cancel();speechSynthesis.speak(u)}},1800)}
+  if(window.speechSynthesis&&!(rings++%2)){const u=new SpeechSynthesisUtterance('혈당 체크할 시간이에요');u.lang='ko-KR';u.rate=0.9;setTimeout(()=>{if(ringing){speechSynthesis.cancel();speechSynthesis.speak(u)}},1800)}
 }
 document.addEventListener('click',()=>{sound();if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})});
-function ring(r){ringing=r;$('amsg').textContent=r.test?'혈당 체크할 시간이에요 (시험)':'혈당 체크할 시간이에요 😊 '+N[r.meal]+' 식후 ('+hm(new Date(r.due))+')';$('asugar').value='';$('alarm').style.display='flex';beep();clearInterval(beeper);beeper=setInterval(beep,6000)}
+function ring(r){ringing=r;$('amsg').textContent=r.test?'혈당 체크할 시간이에요 (시험)':'혈당 체크할 시간이에요 😊 '+N[r.meal]+' 식후 ('+hm(new Date(r.due))+')';$('asugar').value='';$('alarm').style.display='flex';beep();clearInterval(beeper);beeper=setInterval(beep,3000)}
 function stop(){ringing=null;clearInterval(beeper);$('alarm').style.display='none';render()}
 $('done').onclick=()=>{if(!ringing.test&&!addSugar(N[ringing.meal]+' 식후',nowt(),+$('asugar').value))return;stop()};
 $('later').onclick=()=>{const t=ringing;if(t.test)setTimeout(()=>ring(t),3e5);else snooze=Date.now()+3e5;stop()};
