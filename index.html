@@ -29,18 +29,10 @@ table{width:100%;border-collapse:collapse;font-size:16px}th,td{border:1px solid 
 #alarm #later{background:#fff;border:0;color:#4a5578}
 [hidden]{display:none!important}
 @media print{nav,button,.voice,.stats,.noprint{display:none!important}}
-@media (min-width:900px) and (orientation:landscape){
-main{max-width:1280px;padding:12px 16px;font-size:18px}
-h1{display:inline-block;margin-right:12px}.sub{display:inline-block}
-.stats{margin-top:6px}.stats div{flex-direction:row;justify-content:center;align-items:center;gap:10px;padding:6px 2px}
-.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;align-items:start;margin-top:10px}
-.cols .card{margin:0 0 10px;padding:14px}
-}
-@media print{.left{display:none}.cols{display:block}}
+@media screen and (orientation:landscape) and (min-width:900px){main{max-width:980px;font-size:18px}}
 </style></head><body><main>
-<h1>오늘의 건강 기록 <small style="font-size:16px;color:#2563eb">v13</small></h1><p class="sub" id="today"></p>
+<h1>오늘의 건강 기록 <small style="font-size:16px;color:#2563eb">v14</small></h1><p class="sub" id="today"></p>
 <div class="stats"><div>식사 기록<b id="c1"></b></div><div>혈당 기록<b id="c2"></b></div><div>인슐린 기록<b id="c3"></b></div><div>기록 날짜<b id="c4"></b></div></div>
-<div class="cols"><div class="left">
 <div class="card info" id="status"></div>
 <div class="card voice"><h2>🎙️ 음성으로 기록하기</h2>
 <p class="note">예: "현미밥 반 공기와 닭가슴살을 먹었어"</p>
@@ -50,9 +42,6 @@ h1{display:inline-block;margin-right:12px}.sub{display:inline-block}
 <div id="confirm" hidden><div class="info" id="result"></div>
 <div class="grid"><label>식사 구분<select id="vmeal"></select></label></div>
 <button class="go" id="vsave">맞아요, 저장</button></div></div>
-<button class="wide noprint" id="test">알림 소리 시험 (10초 뒤)</button>
-<p class="note" id="foot">영양성분은 대략적인 추정치예요. 알림은 이 화면이 켜져 있을 때만 울려요. 기록은 이 태블릿에만 저장돼요.</p>
-</div><div class="right">
 <nav><button data-t="meal">식사</button><button data-t="sugar">혈당</button><button data-t="shot">인슐린</button><button data-t="report">통계·보고서</button></nav>
 
 <section id="meal" class="card"><h2>🍚 식사 기록</h2>
@@ -82,7 +71,8 @@ h1{display:inline-block;margin-right:12px}.sub{display:inline-block}
 <h3>날짜별 기록</h3><table id="tbl"></table>
 <button class="go" id="csv">📄 병원 제출용 CSV 다운로드</button><button class="wide" id="print">보고서 인쇄하기</button></section>
 
-</div></div>
+<button class="wide noprint" id="test">알림 소리 시험 (10초 뒤)</button>
+<p class="note" id="foot">영양성분은 대략적인 추정치예요. 알림은 이 화면이 켜져 있을 때만 울려요. 기록은 이 태블릿에만 저장돼요.</p>
 </main>
 <div id="alarm"><div id="amsg"></div><input type="number" id="asugar" inputmode="numeric" placeholder="혈당 (mg/dL)"><button id="done">저장하고 알림 끄기</button><button id="later">5분 뒤 다시 알림</button></div>
 <script>
