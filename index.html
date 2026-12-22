@@ -31,7 +31,7 @@ table{width:100%;border-collapse:collapse;font-size:16px}th,td{border:1px solid 
 @media print{nav,button,.voice,.stats,.noprint{display:none!important}}
 @media screen and (orientation:landscape) and (min-width:900px){main{max-width:980px;font-size:18px}}
 </style></head><body><main>
-<h1>오늘의 건강 기록 <small style="font-size:16px;color:#2563eb">v19</small></h1><p class="sub" id="today"></p>
+<h1>오늘의 건강 기록 <small style="font-size:16px;color:#2563eb">v23</small></h1><p class="sub" id="today"></p>
 <div class="stats"><div>식사 기록<b id="c1"></b></div><div>혈당 기록<b id="c2"></b></div><div>인슐린 기록<b id="c3"></b></div></div>
 <div class="card info" id="status"></div>
 <div class="card voice"><h2>🎙️ 음성으로 기록하기</h2>
@@ -42,7 +42,7 @@ table{width:100%;border-collapse:collapse;font-size:16px}th,td{border:1px solid 
 <div id="confirm" hidden><div class="info" id="result"></div>
 <div class="grid"><label>식사 구분<select id="vmeal"></select></label></div>
 <button class="go" id="vsave">맞아요, 저장</button></div></div>
-<nav><button data-t="meal">식사</button><button data-t="sugar">혈당</button><button data-t="shot">인슐린</button><button data-t="report">통계·보고서</button></nav>
+<nav><button data-t="meal">식사</button><button data-t="sugar">혈당</button><button data-t="shot">인슐린</button><button data-t="report">통계·보고서</button><button data-t="low">저혈당 관리법</button></nav>
 
 <section id="meal" class="card"><h2>🍚 식사 기록</h2>
 <div class="grid"><label>식사 구분<select id="mmeal"></select></label>
@@ -63,11 +63,12 @@ table{width:100%;border-collapse:collapse;font-size:16px}th,td{border:1px solid 
 <p class="note">실제 주사한 경우에만 저장하세요. 병원에서 정해준 단위를 넣으면 이 태블릿이 기억해요.</p>
 <button class="go" id="isave">실제 투여 기록 저장</button><div id="shots"></div></section>
 
+<section id="low" class="card" hidden style="line-height:1.7"><h2>🍬 저혈당 관리법</h2><div id="lowbody"><p>건강기록 앱(1.2 이상)에서 볼 수 있어요.</p></div></section>
 <section id="report" class="card" hidden><h2>📊 통계 및 병원 제출용 보고서</h2>
 <div class="grid"><label>시작일<input type="date" id="from"></label><label>종료일<input type="date" id="to"></label></div>
 <div class="grid noprint" style="grid-template-columns:1fr 1fr 1fr;margin-top:10px"><button data-r="1">일일</button><button data-r="7">주간 (최근 7일)</button><button data-r="m">월간 (이번 달)</button></div>
 <div class="info" id="sum" style="margin-top:10px"></div>
-<h3>날짜별 기록</h3><table id="tbl"></table>
+<h3>혈당 그래프</h3><div id="chart"></div><h3>날짜별 기록</h3><table id="tbl"></table>
 <button class="go" id="csv">📄 병원 제출용 CSV 다운로드</button><button class="wide" id="print">보고서 인쇄하기</button></section>
 
 <button class="wide noprint" id="test">알림 소리 시험 (10초 뒤)</button>
@@ -103,7 +104,12 @@ const day=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
 const today=()=>day(new Date()), nowt=()=>hm(new Date());
 const byHour=h=>h<11?0:h<16?1:2;
-const turnOf=d=>{const n=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,23))/864e5);return((n%3)+3)%3};
+// 식후 측정 차례: 지난 날에 실제로 잰 끼니의 다음 끼니. 못 잰 날은 같은 끼니가 그대로 남는다.
+// 기록이 아직 없으면 2026-12-23 아침부터 날짜 순서대로
+const turnOf=d=>{const by={};db.sugars.forEach(g=>{const m=N.findIndex(n=>g.type===n+' 식후');if(m>=0&&g.d<day(d))(by[g.d]=by[g.d]||[]).push(m)});
+  let next=null;Object.keys(by).sort().forEach(k=>{next=((next!==null&&by[k].includes(next)?next:by[k][0])+1)%3});
+  if(next!==null)return next;
+  const n=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,23))/864e5);return((n%3)+3)%3};
 const read=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))||v}catch(e){return v}};
 Object.assign(DOSE,read('dose',{}));
 let db=read('health',null);
@@ -166,7 +172,7 @@ $('vsave').onclick=()=>{if(addMeal(+$('vmeal').value,nowt(),$('text').value.trim
 function addSugar(type,t,v){
   if(!(v>=20&&v<=600)){alert('혈당 숫자를 확인해주세요');return false}
   db.sugars.push({d:today(),t,type,v});store();
-  if(v<70)alert('저혈당이에요. 주스 반~3/4컵을 드시고 15분 뒤 다시 재세요. 가족에게 알려주세요. 의식이 흐리면 119.');
+  if(v<70)alert('저혈당이에요. 주스 3/4컵(175mL)이나 사탕 3~4개를 드시고 15분 뒤 다시 재세요. 가족에게 알려주세요. 의식이 흐리면 119.');
   return true;
 }
 $('gsave').onclick=()=>{if(okTime($('gtime').value)&&addSugar($('gtype').value,$('gtime').value,+$('gval').value))$('gval').value=''};
@@ -194,6 +200,39 @@ function report(){
   const row=(cells,tag)=>{const tr=t.insertRow();cells.forEach(c=>{const x=document.createElement(tag||'td');x.textContent=c;tr.append(x)})};
   row(['날짜','혈당','인슐린','칼로리'],'th');
   days.forEach(d=>row([d.slice(5)+' ('+'일월화수목금토'[new Date(d+'T00:00').getDay()]+')',g.filter(r=>r.d===d).map(r=>r.type+' '+r.v).join(', ')||'—',s.filter(r=>r.d===d).map(r=>r.pen+' '+r.dose).join(', ')||'—',m.filter(r=>r.d===d).reduce((a,r)=>a+r.sum[0],0)||'—']));
+  chart(g);
+}
+// 혈당 그래프: 공복(파랑 동그라미), 식후(주황 네모). 점을 누르면 값이 보인다
+function chart(g){
+  const box=$('chart');box.textContent='';
+  if(!g.length){box.textContent='이 기간에는 혈당 기록이 없어요.';return}
+  const start=new Date($('from').value+'T00:00'),end=new Date($('to').value+'T00:00');end.setDate(end.getDate()+1);
+  const days=Math.round((end-start)/864e5),W=900,H=340,L=48,R=16,T=24,B=36;
+  const at=r=>new Date(r.d+'T'+(r.t||'12:00'));
+  const lo=Math.floor(Math.min(50,...g.map(r=>r.v-10))/50)*50,hi=Math.ceil(Math.max(200,...g.map(r=>r.v+20))/50)*50;
+  const X=d=>L+(d-start)/(end-start)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.width='100%';svg.style.display='block';svg.setAttribute('role','img');svg.setAttribute('aria-label','혈당 그래프. 값은 아래 표에도 있어요.');
+  const el=(n,a,text)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(text!==undefined)e.textContent=text;svg.append(e);return e};
+  const txt=(x,y,t,anchor,fill,size)=>el('text',{x,y,'text-anchor':anchor||'middle',fill:fill||'#4b5563','font-size':size||15},t);
+  for(let v=lo;v<=hi;v+=50){el('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:'#e5e7eb'});txt(L-8,Y(v)+5,v,'end')}
+  el('line',{x1:L,x2:W-R,y1:Y(70),y2:Y(70),stroke:'#d03b3b','stroke-dasharray':'6 4','stroke-width':1.5});
+  txt(W-R,Y(70)+17,'70 미만 저혈당','end','#b91c1c',13);
+  if(days===1)for(let h=0;h<=24;h+=6)txt(L+h/24*(W-L-R),H-10,h+'시',h===0?'start':h===24?'end':'middle');
+  else{const step=Math.ceil(days/8);for(let i=0;i<days;i+=step){const d=new Date(start);d.setDate(d.getDate()+i);const e=new Date(d);e.setHours(12);txt(X(e),H-10,(d.getMonth()+1)+'/'+d.getDate())}}
+  const info=document.createElement('p');info.className='note';info.textContent='점을 누르면 자세한 값이 보여요.';
+  const kinds=[['공복','#2a78d6',r=>r.type.includes('공복')],['식후 2시간','#eb6834',r=>r.type.includes('식후')],['기타','#6b7280',r=>!/공복|식후/.test(r.type)]];
+  const legend=document.createElement('div');legend.style.cssText='display:flex;gap:18px;font-size:15px';
+  kinds.forEach(([name,color,match],k)=>{
+    const rows=g.filter(match).sort((a,b)=>at(a)-at(b));if(!rows.length)return;
+    const key=document.createElement('span'),mark=document.createElement('b');mark.textContent=k===1?'■ ':'● ';mark.style.color=color;key.append(mark,name);legend.append(key);
+    if(rows.length>1)el('polyline',{points:rows.map(r=>X(at(r))+','+Y(r.v)).join(' '),fill:'none',stroke:color,'stroke-width':2});
+    rows.forEach(r=>{const x=X(at(r)),y=Y(r.v),a={fill:color,stroke:'#fff','stroke-width':2};
+      if(k===1)el('rect',{x:x-6,y:y-6,width:12,height:12,...a});else el('circle',{cx:x,cy:y,r:6.5,...a});
+      if(g.length<=16)txt(x,k===1?y-11:y+22,r.v,'middle','#111827',14);
+      const label=r.d.slice(5).replace('-','/')+' '+r.t+' '+r.type+' · '+r.v+' mg/dL';
+      const hit=el('circle',{cx:x,cy:y,r:16,fill:'transparent'});const tip=document.createElementNS(NS,'title');tip.textContent=label;hit.append(tip);hit.onclick=()=>info.textContent=label})});
+  info.classList.add('noprint');box.append(legend,svg,info);
 }
 function range(k){const e=new Date(),s=new Date();if(k==='m')s.setDate(1);else s.setDate(s.getDate()-(k-1));$('from').value=day(s);$('to').value=day(e);report()}
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>range(b.dataset.r==='m'?'m':+b.dataset.r));
@@ -215,7 +254,7 @@ function render(){
   $('today').textContent=now.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
   $('c1').textContent=td(db.meals).length+'회';$('c2').textContent=td(db.sugars).length+'회';$('c3').textContent=td(db.shots).length+'회';
   const w=waiting()[0];
-  $('status').textContent='오늘 식후 2시간 측정: '+N[turnOf(now)]+' 식사\n'+(w?'⏰ '+hm(new Date(w.due))+'에 '+N[w.meal]+' 식후 혈당 알림':'예약된 알림이 없어요');
+  $('status').textContent='오늘 식후 2시간 측정: '+N[turnOf(now)]+' 식사\n'+(w?(Date.now()<w.due?'⏰ '+hm(new Date(w.due))+'에 '+N[w.meal]+' 식후 혈당 알림':'✏️ '+N[w.meal]+' 식후 혈당을 아직 안 적었어요'):'예약된 알림이 없어요');
   list('sugars','sugars',td(db.sugars).sort(by),r=>r.t+' '+r.type+' · '+r.v+' mg/dL');
   list('shots','shots',td(db.shots).sort(by),r=>r.t+' '+r.pen+' '+r.dose+'단위'+(r.meal===null?'':' · '+N[r.meal]));
   report();
@@ -243,14 +282,15 @@ function ring(r){ringing=r;$('amsg').textContent=r.test?'혈당 체크할 시간
 function stop(){ringing=null;clearInterval(beeper);$('alarm').style.display='none';render()}
 $('done').onclick=()=>{if(!ringing.test&&!addSugar(N[ringing.meal]+' 식후',nowt(),+$('asugar').value))return;if(A)A.stopAlarm();stop()};
 $('later').onclick=()=>{const t=ringing;if(A)A.stopAlarm();if(t.test)setTimeout(()=>ring(t),3e5);else snooze=Date.now()+3e5;stop()};
-// 앱의 알람 화면에서 "혈당 입력하러 가기"를 누르면 호출된다. 저장하지 않으면 5분 뒤 다시 알림
+// 앱의 알람 화면에서 "혈당 입력하러 가기"를 누르면 호출된다. 다시 울리지는 않는다
 window.openSugar=label=>{
   if(ringing){ringing=null;clearInterval(beeper);$('alarm').style.display='none'}
   document.querySelector('[data-t="sugar"]').click();
-  if(waiting().some(r=>Date.now()>=r.due)){snooze=Date.now()+3e5;render()}
   if([...$('gtype').options].some(o=>o.value===label))$('gtype').value=label;
   $('gval').value='';$('sugar').scrollIntoView();$('gval').focus()};
+if(A&&A.lowGuide)$('lowbody').innerHTML=A.lowGuide();
 $('test').onclick=()=>{if(A){A.test(10);alert('10초 뒤 알람이 울려요. 바로 전원 버튼을 눌러 화면을 끄고 시험해 보세요.')}else{sound();setTimeout(()=>ring({test:true}),10000)}};
-setInterval(()=>{if(ringing||Date.now()<snooze)return;const r=waiting().find(r=>Date.now()>=r.due);if(r)ring(r)},3000);
+// 앱에서는 앱 알람만 한 번 울린다(화면 안 알림창은 브라우저에서만)
+setInterval(()=>{if(A||ringing||Date.now()<snooze)return;const r=waiting().find(r=>Date.now()>=r.due);if(r)ring(r)},3000);
 document.querySelector('[data-t="meal"]').click();range(1);render();setInterval(render,60000);
 </script></body></html>
