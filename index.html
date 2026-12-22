@@ -1,34 +1,76 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>식사 기록과 혈당 알림</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>오늘의 건강 기록</title>
 <style>
-body{margin:0;background:#f5f6f8;color:#17202b;font:22px/1.5 system-ui,sans-serif}
-main{max-width:900px;margin:auto;padding:16px}
-h1{font-size:30px;margin:8px 0}
-button,input,textarea{font:inherit;border-radius:12px;border:2px solid #17202b;padding:12px;box-sizing:border-box;background:#fff;color:#17202b}
-button{min-height:64px;font-weight:700}
-textarea,input{width:100%}
-.row{display:flex;gap:10px;margin:10px 0}.row>*{flex:1}
-.on,.go{background:#17202b;color:#fff}
-.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;border:1px solid #c9ced6;white-space:pre-line}
-#alarm{position:fixed;inset:0;background:#7a1012;color:#fff;display:none;flex-direction:column;justify-content:center;padding:32px;gap:18px;text-align:center;font-size:32px}
-small{font-size:17px;color:#4a5361}
+body{margin:0;background:#f8fafc;color:#111827;font:19px/1.5 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+main{max-width:780px;margin:auto;padding:18px}
+h1{font-size:30px;margin:0}h2{font-size:22px;margin:0 0 12px}h3{font-size:20px;margin:18px 0 6px}
+.sub{color:#4b5563;margin:0}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.stats div{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:16px;color:#4b5563}
+.stats b{display:block;font-size:28px;color:#111827}
+button,input,select,textarea{font:inherit;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#111827;padding:11px 12px;box-sizing:border-box}
+input,select,textarea{width:100%;min-height:56px}
+button{min-height:58px;font-weight:700}
+.go{display:block;width:100%;background:#2563eb;border-color:#2563eb;color:#fff;margin:12px 0}
+.wide{display:block;width:100%;margin:10px 0}
+label{display:block;font-size:16px;color:#374151;margin-top:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+nav{display:flex;gap:8px;flex-wrap:wrap}nav button{min-width:110px}
+nav button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.note{font-size:16px;color:#4b5563;margin:8px 0}
+.info{background:#eff6ff;border-radius:10px;padding:14px;white-space:pre-line}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid #e2e8f0;padding:10px 0;white-space:pre-line}
+.item button{min-height:48px;font-size:16px;flex:none}
+table{width:100%;border-collapse:collapse;font-size:16px}th,td{border:1px solid #e2e8f0;padding:8px;text-align:center}
+#alarm{position:fixed;inset:0;background:#b91c1c;color:#fff;display:none;flex-direction:column;justify-content:center;padding:36px;gap:16px;text-align:center;font-size:32px;font-weight:700}
+[hidden]{display:none!important}
+@media print{nav,button,.voice,.stats,.noprint{display:none!important}}
 </style></head><body><main>
-<h1 id="today"></h1>
-<div class="card" id="turn"></div>
-<div class="row" id="meals"><button data-m="0">아침</button><button data-m="1">점심</button><button data-m="2">저녁</button></div>
-<textarea id="text" rows="3" placeholder="여기를 누르고 키보드의 마이크로 말하세요. 예) 12시 30분에 현미밥 반 공기, 된장국, 고등어구이"></textarea>
-<div class="row"><button id="mic">🎤 말하기</button><button id="calc" class="go">계산하기</button></div>
-<div id="confirm" hidden><div class="card" id="result"></div>
-<label>식사 시작 시간<input type="time" id="time"></label>
-<div class="row"><button id="save" class="go">맞아요, 저장</button></div></div>
-<div class="card" id="status"></div>
-<div class="row"><button id="test">알림 소리 시험 (10초 뒤)</button></div>
-<h1>최근 기록</h1><div id="list"></div>
-<small>영양성분은 대략적인 추정치예요. 알림은 이 화면이 켜져 있을 때만 울려요. 기록은 이 태블릿에만 저장돼요.</small>
+<h1>오늘의 건강 기록</h1><p class="sub" id="today"></p>
+<div class="stats"><div>식사 기록<b id="c1"></b></div><div>혈당 기록<b id="c2"></b></div><div>인슐린 기록<b id="c3"></b></div><div>기록 날짜<b id="c4"></b></div></div>
+<div class="card info" id="status"></div>
+<div class="card voice"><h2>🎙️ 음성으로 기록하기</h2>
+<p class="note">예: "현미밥 반 공기와 닭가슴살을 먹었어"</p>
+<button class="go" id="mic">🎤 음성 입력 시작</button>
+<textarea id="text" rows="2" placeholder="음성 인식 결과가 여기에 표시돼요. 직접 써도 돼요."></textarea>
+<button class="wide" id="calc">내용 분석하고 식사 기록하기</button>
+<div id="confirm" hidden><div class="info" id="result"></div>
+<div class="grid"><label>식사 구분<select id="vmeal"></select></label><label>식사 시작 시간<input type="time" id="vtime"></label></div>
+<button class="go" id="vsave">맞아요, 저장</button></div></div>
+<nav><button data-t="meal">식사</button><button data-t="sugar">혈당</button><button data-t="shot">인슐린</button><button data-t="report">통계·보고서</button></nav>
+
+<section id="meal" class="card"><h2>🍚 식사 기록</h2>
+<div class="grid"><label>식사 구분<select id="mmeal"></select></label><label>식사 시작 시간<input type="time" id="mtime"></label>
+<label>음식 종류<select id="food"></select></label><label>먹은 양<select id="qty"><option value="0.5">반 인분</option><option value="1" selected>1인분</option><option value="1.5">1.5인분</option><option value="2">2인분</option></select></label></div>
+<div class="info" id="preview"></div><button class="go" id="msave">식사 추가</button>
+<h3>오늘의 식사 내역</h3><div id="meals"></div></section>
+
+<section id="sugar" class="card" hidden><h2>🩸 혈당 기록</h2>
+<div class="grid"><label>측정 시간<input type="time" id="gtime"></label><label>측정 구분<select id="gtype"><option>공복</option><option>아침 식후</option><option>점심 식후</option><option>저녁 식후</option><option>증상 있을 때</option></select></label></div>
+<label>혈당 (mg/dL)<input type="number" id="gval" inputmode="numeric" placeholder="예: 125"></label>
+<button class="go" id="gsave">혈당 저장</button><div id="sugars"></div></section>
+
+<section id="shot" class="card" hidden><h2>💉 인슐린 투여 기록</h2>
+<label>인슐린 종류<select id="pen"><option value="투제오">투제오 (하루 1번, 아침 식전 권장)</option><option value="피아스프">피아스프 (식사 직전, 안 먹으면 맞지 않기)</option></select></label>
+<div class="grid"><label>투여 시간<input type="time" id="itime"></label><label>처방 용량 (단위)<input type="number" id="dose"></label></div>
+<label id="imealwrap">식사 구분<select id="imeal"></select></label>
+<p class="note">실제 주사한 경우에만 저장하세요. 용량은 병원에서 정해준 값이에요.</p>
+<button class="go" id="isave">실제 투여 기록 저장</button><div id="shots"></div></section>
+
+<section id="report" class="card" hidden><h2>📊 통계 및 병원 제출용 보고서</h2>
+<div class="grid"><label>시작일<input type="date" id="from"></label><label>종료일<input type="date" id="to"></label></div>
+<div class="grid noprint" style="grid-template-columns:1fr 1fr 1fr;margin-top:10px"><button data-r="1">일일</button><button data-r="7">주간 (최근 7일)</button><button data-r="m">월간 (이번 달)</button></div>
+<div class="info" id="sum" style="margin-top:10px"></div>
+<h3>날짜별 기록</h3><table id="tbl"></table>
+<button class="go" id="csv">📄 병원 제출용 CSV 다운로드</button><button class="wide" id="print">보고서 인쇄하기</button></section>
+
+<button class="wide noprint" id="test">알림 소리 시험 (10초 뒤)</button>
+<p class="note">영양성분은 대략적인 추정치예요. 알림은 이 화면이 켜져 있을 때만 울려요. 기록은 이 태블릿에만 저장돼요.</p>
 </main>
-<div id="alarm"><div id="amsg"></div><input type="number" id="sugar" inputmode="numeric" placeholder="혈당 (mg/dL)"><button id="done">저장하고 알림 끄기</button><button id="later">5분 뒤 다시 알림</button></div>
+<div id="alarm"><div id="amsg"></div><input type="number" id="asugar" inputmode="numeric" placeholder="혈당 (mg/dL)"><button id="done">저장하고 알림 끄기</button><button id="later">5분 뒤 다시 알림</button></div>
 <script>
-const $=id=>document.getElementById(id), N=['아침','점심','저녁'];
+const $=id=>document.getElementById(id), N=['아침','점심','저녁'], DOSE={'투제오':12,'피아스프':6};
 // 이름, 열량 kcal, 탄수화물, 단백질, 지방 (1인분 대략치)
 const F=[['현미밥',300,64,7,2],['잡곡밥',300,63,8,2],['쌀밥',310,68,6,1],['흰밥',310,68,6,1],['비빔밥',560,90,18,13],['김밥',450,65,13,14],['밥',300,66,6,1],['된장국',60,5,4,2],['된장찌개',150,9,11,7],['김치찌개',200,9,15,11],['미역국',80,4,5,5],['김치',20,3,1,0],['나물',50,4,2,3],['고등어구이',220,0,21,15],['생선구이',200,0,20,13],['계란후라이',90,1,6,7],['계란',70,1,6,5],['두부',100,3,10,6],['닭가슴살',110,0,23,1],['불고기',300,12,25,17],['삼겹살',500,0,25,44],['라면',500,78,10,17],['국수',400,75,13,4],['식빵',150,27,5,2],['고구마',170,40,2,0],['사과',100,26,0,0],['바나나',90,23,1,0],['우유',130,10,6,7],['두유',120,10,7,6],['샐러드',80,10,3,4]].sort((a,b)=>b[0].length-a[0].length);
 const TIME=/(아침|점심|저녁|오전|오후|낮|밤)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?\s*(에|쯤)?/;
@@ -43,55 +85,112 @@ function analyze(t){
   const sum=[0,1,2,3].map(k=>Math.round(items.reduce((s,x)=>s+x.v[k],0)));
   return {items,unknown,sum};
 }
-const load=()=>{try{return JSON.parse(localStorage.getItem('rec')||'[]')}catch(e){return []}};
-let recs=load(), meal=0, cur=null, ringing=null, snooze={}, ac=null, beeper=null;
-const store=()=>{try{localStorage.setItem('rec',JSON.stringify(recs))}catch(e){alert('저장하지 못했어요')}};
+
 const pad=n=>String(n).padStart(2,'0');
 const day=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const today=()=>day(new Date()), nowt=()=>hm(new Date());
+const byHour=h=>h<11?0:h<16?1:2;
 const turnOf=d=>{const n=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,23))/864e5);return((n%3)+3)%3};
-function pick(i){meal=i;[...$('meals').children].forEach((b,k)=>b.className=k===i?'on':'');$('confirm').hidden=true}
-[...$('meals').children].forEach(b=>b.onclick=()=>pick(+b.dataset.m));
+const read=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))||v}catch(e){return v}};
+let db=read('health',null);
+if(!db){db={meals:[],sugars:[],shots:[]};read('rec',[]).forEach(r=>{db.meals.push({d:r.d,t:hm(new Date(r.at)),meal:r.meal,text:r.text,sum:r.sum,due:r.due});if(r.sugar)db.sugars.push({d:r.d,t:r.due?hm(new Date(r.due)):'',type:N[r.meal]+' 식후',v:r.sugar})})}
+const store=()=>{try{localStorage.setItem('health',JSON.stringify(db))}catch(e){alert('저장하지 못했어요')}render()};
+const stamp=t=>{const x=new Date(),[h,m]=t.split(':');x.setHours(+h,+m,0,0);return x};
+const okTime=t=>{if(!t){alert('시간을 넣어주세요');return false}if(stamp(t)-Date.now()>36e5){alert('지금보다 늦은 시간이에요. 확인해주세요.');return false}return true};
+function addMeal(meal,t,text,sum){
+  if(!okTime(t))return false;
+  const d=today(),old=db.meals.filter(r=>r.d===d&&r.meal===meal);
+  if(old.length&&!confirm(N[meal]+' 식사 기록이 이미 있어요. 음식을 더 추가할까요?'))return false;
+  const at=+stamp(t);
+  db.meals.push({d,t,meal,text,sum,due:!old.length&&turnOf(new Date())===meal?at+72e5:null});store();return true;
+}
+['vmeal','mmeal','imeal'].forEach(id=>N.forEach((n,i)=>$(id).add(new Option(n,i))));
+F.map(f=>f[0]).sort().forEach(n=>$('food').add(new Option(n,n)));
+function resetTimes(){['mtime','gtime','itime'].forEach(i=>$(i).value=nowt());['mmeal','imeal'].forEach(i=>$(i).value=byHour(new Date().getHours()))}
+const pick=()=>{const f=F.find(x=>x[0]===$('food').value),q=+$('qty').value;return {name:f[0],q,v:f.slice(1).map(x=>Math.round(x*q))}};
+const show=()=>{const p=pick();$('preview').textContent=p.name+' '+p.q+'인분 · 약 '+p.v[0]+' kcal · 탄수화물 '+p.v[1]+'g · 단백질 '+p.v[2]+'g · 지방 '+p.v[3]+'g'};
+$('food').onchange=$('qty').onchange=show;$('food').value='현미밥';show();
+$('msave').onclick=()=>{const p=pick();addMeal(+$('mmeal').value,$('mtime').value,p.name+' '+p.q+'인분',p.v)};
+let cur=null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('mic').onclick=()=>{const fail=()=>{$('text').focus();alert('이 버튼이 안 되면 키보드의 마이크를 눌러 말해주세요.')};if(!SR)return fail();const r=new SR();r.lang='ko-KR';r.onresult=e=>{$('text').value=e.results[0][0].transcript;$('calc').click()};r.onerror=fail;r.start()};
+$('text').oninput=()=>$('confirm').hidden=true;
+$('calc').onclick=()=>{
+  const t=$('text').value.trim();if(!t)return;
+  cur=analyze(t);const m=t.match(TIME);let v=nowt();
+  if(m){let h=+m[2];if(/오후|저녁|밤/.test(m[1]||'')&&h<12)h+=12;if(/점심|낮/.test(m[1]||'')&&h<6)h+=12;const mi=m[3]==='반'?30:+(m[4]||0);if(h<24&&mi<60)v=pad(h)+':'+pad(mi)}
+  const s=cur.sum;
+  $('result').textContent=(cur.items.map(x=>'• '+x.name+' × '+x.q).join('\n')||'알아들은 음식이 없어요')+(cur.items.length?'\n약 '+s[0]+' kcal · 탄수화물 '+s[1]+'g · 단백질 '+s[2]+'g · 지방 '+s[3]+'g':'')+(cur.unknown.length?'\n⚠ 계산에서 빠진 말: '+cur.unknown.join(', '):'');
+  $('vtime').value=v;$('vmeal').value=byHour(+v.slice(0,2));$('confirm').hidden=false;
+};
+$('vsave').onclick=()=>{if(addMeal(+$('vmeal').value,$('vtime').value,$('text').value.trim(),cur.sum)){$('text').value='';$('confirm').hidden=true}};
+function addSugar(type,t,v){
+  if(!(v>=20&&v<=600)){alert('혈당 숫자를 확인해주세요');return false}
+  db.sugars.push({d:today(),t,type,v});store();
+  if(v<70)alert('저혈당이에요. 주스 반~3/4컵을 드시고 15분 뒤 다시 재세요. 가족에게 알려주세요. 의식이 흐리면 119.');
+  return true;
+}
+$('gsave').onclick=()=>{if(okTime($('gtime').value)&&addSugar($('gtype').value,$('gtime').value,+$('gval').value))$('gval').value=''};
+function penChange(){$('dose').value=DOSE[$('pen').value];$('imealwrap').hidden=$('pen').value==='투제오'}
+$('pen').onchange=penChange;penChange();
+$('isave').onclick=()=>{
+  const pen=$('pen').value,t=$('itime').value,dose=+$('dose').value,meal=pen==='투제오'?null:+$('imeal').value,d=today();
+  if(!okTime(t)||!(dose>0))return;
+  if(db.shots.some(r=>r.d===d&&r.pen===pen&&r.meal===meal))return alert('이미 기록돼 있어요. 다시 맞지 마세요.');
+  if(dose!==DOSE[pen]&&!confirm('처방 용량('+DOSE[pen]+'단위)과 달라요. 병원에서 바꿔준 경우에만 저장하세요.'))return;
+  if(confirm(pen+' '+dose+'단위를 실제로 맞으셨나요?')){db.shots.push({d,t,pen,dose,meal});store()}
+};
+function list(id,key,rows,label){
+  const box=$(id);box.textContent='';
+  if(!rows.length){box.textContent='아직 기록이 없어요.';return}
+  rows.forEach(r=>{const e=document.createElement('div');e.className='item';const s=document.createElement('span');s.textContent=label(r);const b=document.createElement('button');b.textContent='삭제';
+    b.onclick=()=>{if(confirm('이 기록을 삭제할까요?\n'+label(r))){db[key].splice(db[key].indexOf(r),1);store()}};e.append(s,b);box.append(e)});
+}
+const inRange=r=>r.d>=$('from').value&&r.d<=$('to').value;
+function report(){
+  const m=db.meals.filter(inRange),g=db.sugars.filter(inRange),s=db.shots.filter(inRange),tot=k=>m.reduce((a,r)=>a+r.sum[k],0);
+  $('sum').textContent=$('from').value+' ~ '+$('to').value+'\n식사 '+m.length+'회 · 혈당 '+g.length+'회 · 인슐린 '+s.length+'회\n총 '+tot(0)+' kcal · 탄 '+tot(1)+'g · 단 '+tot(2)+'g · 지 '+tot(3)+'g\n평균 혈당 '+(g.length?Math.round(g.reduce((a,r)=>a+r.v,0)/g.length)+' (측정 시점이 섞인 단순 평균)':'기록 없음');
+  const days=[...new Set([...m,...g,...s].map(r=>r.d))].sort().reverse(),t=$('tbl');t.textContent='';
+  const row=(cells,tag)=>{const tr=t.insertRow();cells.forEach(c=>{const x=document.createElement(tag||'td');x.textContent=c;tr.append(x)})};
+  row(['날짜','혈당','인슐린','칼로리'],'th');
+  days.forEach(d=>row([d.slice(5)+' ('+'일월화수목금토'[new Date(d+'T00:00').getDay()]+')',g.filter(r=>r.d===d).map(r=>r.type+' '+r.v).join(', ')||'—',s.filter(r=>r.d===d).map(r=>r.pen+' '+r.dose).join(', ')||'—',m.filter(r=>r.d===d).reduce((a,r)=>a+r.sum[0],0)||'—']));
+}
+function range(k){const e=new Date(),s=new Date();if(k==='m')s.setDate(1);else s.setDate(s.getDate()-(k-1));$('from').value=day(s);$('to').value=day(e);report()}
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>range(b.dataset.r==='m'?'m':+b.dataset.r));
+$('from').onchange=$('to').onchange=report;
+$('csv').onclick=()=>{
+  const rows=[['날짜','시간','종류','내용','값','kcal','탄수화물','단백질','지방']];
+  db.meals.filter(inRange).forEach(r=>rows.push([r.d,r.t,'식사',N[r.meal]+' '+r.text,'',...r.sum]));
+  db.sugars.filter(inRange).forEach(r=>rows.push([r.d,r.t,'혈당',r.type,r.v]));
+  db.shots.filter(inRange).forEach(r=>rows.push([r.d,r.t,'인슐린',r.pen+(r.meal===null?'':' '+N[r.meal]),r.dose]));
+  const q=c=>'"'+String(c).replace(/^([=+\-@])/,"'$1").replace(/"/g,'""')+'"';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='health_'+$('from').value+'_'+$('to').value+'.csv';a.click();
+};
+$('print').onclick=()=>window.print();
+const waiting=()=>db.meals.filter(r=>r.due&&Date.now()-r.due<432e5&&!db.sugars.some(g=>g.d===r.d&&g.type===N[r.meal]+' 식후')).sort((a,b)=>a.due-b.due);
+function render(){
+  const now=new Date(),d=today(),td=a=>a.filter(r=>r.d===d),by=(a,b)=>a.t.localeCompare(b.t);
+  $('today').textContent=now.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  $('c1').textContent=td(db.meals).length+'회';$('c2').textContent=td(db.sugars).length+'회';$('c3').textContent=td(db.shots).length+'회';
+  $('c4').textContent=new Set([...db.meals,...db.sugars,...db.shots].map(r=>r.d)).size+'일';
+  const w=waiting()[0];
+  $('status').textContent='오늘 식후 2시간 측정: '+N[turnOf(now)]+' 식사\n'+(w?'⏰ '+hm(new Date(w.due))+'에 '+N[w.meal]+' 식후 혈당 알림':'예약된 알림이 없어요');
+  list('meals','meals',td(db.meals).sort(by),r=>r.t+' '+N[r.meal]+' · '+r.text+'\n약 '+r.sum[0]+' kcal');
+  list('sugars','sugars',td(db.sugars).sort(by),r=>r.t+' '+r.type+' · '+r.v+' mg/dL');
+  list('shots','shots',td(db.shots).sort(by),r=>r.t+' '+r.pen+' '+r.dose+'단위'+(r.meal===null?'':' · '+N[r.meal]));
+  report();
+}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==b.dataset.t);document.querySelectorAll('[data-t]').forEach(x=>x.className=x===b?'on':'');resetTimes()});
+let ac=null,beeper=null,ringing=null,snooze=0;
 function sound(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();return ac}catch(e){return null}}
 function beep(){if(!sound())return;const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start();o.stop(ac.currentTime+0.6)}
 document.addEventListener('click',()=>{sound();if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})});
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-$('mic').onclick=()=>{const fail=()=>{$('text').focus();alert('이 버튼은 여기서 안 돼요. 키보드의 마이크를 눌러 말해주세요.')};if(!SR)return fail();const r=new SR();r.lang='ko-KR';r.onresult=e=>{$('text').value=e.results[0][0].transcript;$('calc').click()};r.onerror=fail;r.start()};
-$('calc').onclick=()=>{
-  const t=$('text').value.trim();if(!t)return;
-  cur=analyze(t);const s=cur.sum;
-  $('result').textContent=N[meal]+' 식사\n'+(cur.items.map(x=>'• '+x.name+' × '+x.q).join('\n')||'알아들은 음식이 없어요')+
-   (cur.items.length?'\n\n약 '+s[0]+' kcal · 탄수화물 '+s[1]+'g · 단백질 '+s[2]+'g · 지방 '+s[3]+'g':'')+
-   (cur.unknown.length?'\n\n⚠ 계산에서 빠진 말: '+cur.unknown.join(', '):'');
-  const m=t.match(TIME);let v=hm(new Date());
-  if(m){let h=+m[2];if(/오후|저녁|밤/.test(m[1]||'')&&h<12)h+=12;if(/점심|낮/.test(m[1]||'')&&h<6)h+=12;const mi=m[3]==='반'?30:+(m[4]||0);if(h<24&&mi<60)v=pad(h)+':'+pad(mi)}
-  $('time').value=v;$('confirm').hidden=false;
-};
-$('save').onclick=()=>{
-  if(!cur||!$('time').value)return;
-  const at=new Date();const [h,m]=$('time').value.split(':');at.setHours(+h,+m,0,0);
-  if(at-Date.now()>36e5)return alert('식사 시간이 지금보다 늦어요. 확인해주세요.');
-  const d=day(at), old=recs.find(r=>r.d===d&&r.meal===meal);
-  if(old&&!confirm(N[meal]+' 기록이 이미 있어요. 바꿀까요?'))return;
-  recs=recs.filter(r=>r!==old);
-  recs.push({d,meal,at:+at,text:$('text').value.trim(),sum:cur.sum,unknown:cur.unknown,due:turnOf(at)===meal?+at+72e5:null,sugar:old?old.sugar:null});
-  store();$('text').value='';$('confirm').hidden=true;render();
-};
-function render(){
-  const now=new Date();
-  $('today').textContent=now.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
-  $('turn').textContent='오늘 식후 2시간 측정: '+N[turnOf(now)]+' 식사';
-  const w=recs.filter(r=>r.due&&!r.sugar).sort((a,b)=>a.due-b.due);
-  $('status').textContent=w.length?'⏰ '+hm(new Date(w[0].due))+'에 '+N[w[0].meal]+' 식후 혈당 알림':'예약된 알림이 없어요';
-  $('list').textContent='';
-  [...recs].sort((a,b)=>b.at-a.at).slice(0,30).forEach(r=>{const e=document.createElement('div');e.className='card';
-    e.textContent=r.d+' '+N[r.meal]+' '+hm(new Date(r.at))+'\n'+r.text+'\n약 '+r.sum[0]+' kcal (탄 '+r.sum[1]+' · 단 '+r.sum[2]+' · 지 '+r.sum[3]+' g)'+(r.unknown.length?' · 일부 음식 빠짐':'')+(r.sugar?'\n식후 혈당 '+r.sugar:'');$('list').appendChild(e)});
-}
-function ring(r){ringing=r;$('amsg').textContent=r.test?'알림 시험이에요':N[r.meal]+' 식후 2시간! 혈당을 재세요 ('+hm(new Date(r.due))+')';$('sugar').value='';$('alarm').style.display='flex';beep();clearInterval(beeper);beeper=setInterval(beep,1500)}
+function ring(r){ringing=r;$('amsg').textContent=r.test?'알림 시험이에요':N[r.meal]+' 식후 2시간! 혈당을 재세요 ('+hm(new Date(r.due))+')';$('asugar').value='';$('alarm').style.display='flex';beep();clearInterval(beeper);beeper=setInterval(beep,1500)}
 function stop(){ringing=null;clearInterval(beeper);$('alarm').style.display='none';render()}
-$('done').onclick=()=>{if(!ringing.test){const v=+$('sugar').value;if(!(v>=20&&v<=600))return alert('혈당 숫자를 확인해주세요');ringing.sugar=v;store();if(v<70)alert('저혈당이에요. 주스 반~3/4컵을 드시고 15분 뒤 다시 재세요. 가족에게 알려주세요.')}stop()};
-$('later').onclick=()=>{snooze[ringing.at]=Date.now()+3e5;const t=ringing;stop();if(t.test)setTimeout(()=>ring(t),3e5)};
-$('test').onclick=()=>{sound();setTimeout(()=>ring({test:true,at:0,meal:0}),10000)};
-setInterval(()=>{if(ringing)return;const r=recs.find(r=>r.due&&!r.sugar&&Date.now()>=r.due&&Date.now()>=(snooze[r.at]||0)&&Date.now()-r.due<432e5);if(r)ring(r)},3000);
-pick(turnOf(new Date()));render();setInterval(render,60000);
+$('done').onclick=()=>{if(!ringing.test&&!addSugar(N[ringing.meal]+' 식후',nowt(),+$('asugar').value))return;stop()};
+$('later').onclick=()=>{const t=ringing;if(t.test)setTimeout(()=>ring(t),3e5);else snooze=Date.now()+3e5;stop()};
+$('test').onclick=()=>{sound();setTimeout(()=>ring({test:true}),10000)};
+setInterval(()=>{if(ringing||Date.now()<snooze)return;const r=waiting().find(r=>Date.now()>=r.due);if(r)ring(r)},3000);
+document.querySelector('[data-t="meal"]').click();range(1);render();setInterval(render,60000);
 </script></body></html>
