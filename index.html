@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse;font-size:16px}th,td{border:1px solid 
 [hidden]{display:none!important}
 @media print{nav,button,.voice,.stats,.noprint{display:none!important}}
 </style></head><body><main>
-<h1>오늘의 건강 기록 <small style="font-size:16px;color:#2563eb">v7</small></h1><p class="sub" id="today"></p>
+<h1>오늘의 건강 기록 <small style="font-size:16px;color:#2563eb">v9</small></h1><p class="sub" id="today"></p>
 <div class="stats"><div>식사 기록<b id="c1"></b></div><div>혈당 기록<b id="c2"></b></div><div>인슐린 기록<b id="c3"></b></div><div>기록 날짜<b id="c4"></b></div></div>
 <div class="card info" id="status"></div>
 <div class="card voice"><h2>🎙️ 음성으로 기록하기</h2>
@@ -68,19 +68,21 @@ table{width:100%;border-collapse:collapse;font-size:16px}th,td{border:1px solid 
 <h3>날짜별 기록</h3><table id="tbl"></table>
 <button class="go" id="csv">📄 병원 제출용 CSV 다운로드</button><button class="wide" id="print">보고서 인쇄하기</button></section>
 
+<button class="wide noprint" id="vtest">음성 안내 시험 (바로 말하기)</button>
 <button class="wide noprint" id="test">알림 소리 시험 (10초 뒤)</button>
 <p class="note">영양성분은 대략적인 추정치예요. 알림은 이 화면이 켜져 있을 때만 울려요. 기록은 이 태블릿에만 저장돼요.</p>
 </main>
 <div id="alarm"><div id="amsg"></div><input type="number" id="asugar" inputmode="numeric" placeholder="혈당 (mg/dL)"><button id="done">저장하고 알림 끄기</button><button id="later">5분 뒤 다시 알림</button></div>
 <script>
 const $=id=>document.getElementById(id), N=['아침','점심','저녁'], DOSE={'투제오':12,'피아스프':6};
-// 이름, 열량 kcal, 탄수화물, 단백질, 지방 (1인분 대략치)
-const F=[['현미밥',300,64,7,2],['잡곡밥',300,63,8,2],['쌀밥',310,68,6,1],['흰밥',310,68,6,1],['비빔밥',560,90,18,13],['김밥',450,65,13,14],['밥',300,66,6,1],['된장국',60,5,4,2],['된장찌개',150,9,11,7],['김치찌개',200,9,15,11],['미역국',80,4,5,5],['김치',20,3,1,0],['나물',50,4,2,3],['고등어구이',220,0,21,15],['생선구이',200,0,20,13],['계란후라이',90,1,6,7],['계란',70,1,6,5],['두부',100,3,10,6],['닭가슴살',110,0,23,1],['불고기',300,12,25,17],['삼겹살',500,0,25,44],['라면',500,78,10,17],['국수',400,75,13,4],['식빵',150,27,5,2],['고구마',170,40,2,0],['사과',100,26,0,0],['바나나',90,23,1,0],['우유',130,10,6,7],['두유',120,10,7,6],['샐러드',80,10,3,4]].sort((a,b)=>b[0].length-a[0].length);
+const CAT={"밥·죽·면":[["국수","1그릇","400","75","13","4"],["귀리밥","1공기","310","62","9","3"],["김밥","1줄","450","65","13","14"],["냉면","1그릇","500","100","15","5"],["떡국","1그릇","500","90","18","8"],["라면","1봉지","500","78","10","17"],["밥","1공기","300","66","6","1"],["보리밥","1공기","290","63","7","1"],["볶음밥","1접시","550","80","14","18"],["비빔밥","1그릇","560","90","18","13"],["쌀밥","1공기","310","68","6","1"],["우동","1그릇","420","75","13","5"],["잔치국수","1그릇","430","80","14","5"],["잡곡밥","1공기","300","63","8","2"],["전복죽","1그릇","350","60","13","6"],["짜장면","1그릇","700","110","20","20"],["짬뽕","1그릇","600","90","30","14"],["칼국수","1그릇","480","90","18","5"],["현미밥","1공기","300","64","7","2"],["흰밥","1공기","310","68","6","1"],["흰죽","1그릇","220","48","4","1"]],"국·찌개":[["갈비탕","1그릇","350","8","30","22"],["김치찌개","1그릇","200","9","15","11"],["된장국","1그릇","60","5","4","2"],["된장찌개","1그릇","150","9","11","7"],["미역국","1그릇","80","4","5","5"],["북엇국","1그릇","100","4","12","4"],["삼계탕","1그릇","900","40","90","42"],["설렁탕","1그릇","300","5","30","17"],["순두부찌개","1그릇","220","8","16","14"],["육개장","1그릇","250","10","20","14"],["콩나물국","1그릇","40","4","3","1"]],"고기·계란":[["계란","1개","70","1","6","5"],["계란말이","1접시","200","3","13","15"],["계란후라이","1개","90","1","6","7"],["닭가슴살","100g","110","0","23","1"],["닭고기","100g","190","0","25","9"],["돼지고기 수육","100g","290","0","25","21"],["불고기","1접시","300","12","25","17"],["삶은계란","1개","75","1","6","5"],["삼겹살","150g","500","0","25","44"],["소고기","100g","220","0","25","13"],["오리고기","100g","300","0","19","24"],["제육볶음","1접시","400","15","28","25"],["치킨","3조각","600","25","40","38"]],"생선·해산물":[["갈치구이","1토막","180","0","20","11"],["고등어구이","1토막","220","0","21","15"],["꽁치구이","1마리","250","0","20","18"],["멸치볶음","1접시","80","6","8","3"],["삼치구이","1토막","190","0","21","11"],["새우","5마리","80","0","18","1"],["생선구이","1토막","200","0","20","13"],["생선회","1접시","200","0","35","5"],["연어","100g","200","0","20","13"],["오징어","100g","90","1","18","1"],["오징어볶음","1접시","250","15","25","10"],["조기구이","1마리","150","0","20","7"]],"채소":[["가지","1접시","30","7","1","0"],["감자","1개","110","25","3","0"],["고구마","1개","170","40","2","0"],["깻잎","10장","10","1","1","0"],["나물","1접시","50","4","2","3"],["단호박","1접시","100","24","2","0"],["당근","반 개","35","8","1","0"],["무생채","1접시","40","7","1","1"],["배추","1접시","15","3","1","0"],["버섯","1접시","30","5","3","0"],["브로콜리","1접시","35","6","3","0"],["상추","10장","15","3","1","0"],["샐러드","1접시","80","10","3","4"],["시금치나물","1접시","50","4","3","3"],["양배추","1접시","30","7","2","0"],["양파","반 개","35","8","1","0"],["오이","1개","30","6","1","0"],["콩나물","1접시","45","3","4","2"],["토마토","1개","35","8","2","0"],["파프리카","1개","40","9","1","0"]],"김치·반찬":[["김","1봉지","30","2","2","2"],["김치","1접시","20","3","1","0"],["깍두기","1접시","25","5","1","0"],["동치미","1그릇","20","4","1","0"],["두부","반 모","120","3","12","7"],["두부조림","1접시","150","6","11","9"],["잡채","1접시","300","45","7","10"],["장조림","1접시","120","5","17","4"],["청국장","1그릇","180","12","14","8"],["콩","1접시","120","9","11","5"]],"과일":[["감","1개","100","27","1","0"],["귤","2개","80","20","1","0"],["딸기","10개","50","12","1","0"],["바나나","1개","90","23","1","0"],["배","반 개","100","26","1","0"],["복숭아","1개","70","17","1","0"],["블루베리","1컵","80","20","1","0"],["사과","1개","100","26","0","0"],["수박","2조각","120","30","2","0"],["오렌지","1개","70","17","1","0"],["자두","3개","80","19","1","0"],["참외","1개","90","21","2","0"],["키위","2개","90","22","2","1"],["파인애플","1접시","80","21","1","0"],["포도","1송이 반","100","25","1","0"]],"빵·떡·간식":[["떡","1접시","230","51","4","1"],["떡볶이","1접시","450","90","10","6"],["만두","5개","300","35","13","12"],["빵","1개","250","40","7","7"],["식빵","2장","150","27","5","2"],["아몬드","한 줌","170","6","6","15"],["약과","2개","250","35","2","11"],["초콜릿","1개","220","24","3","13"],["케이크","1조각","330","40","5","17"],["크래커","1봉지","150","20","2","7"],["크림빵","1개","330","45","7","13"],["호두","한 줌","190","4","4","19"]],"음료·유제품":[["두유","1팩","120","10","7","6"],["막걸리","1컵","100","6","3","0"],["맥주","1잔","90","7","1","0"],["믹스커피","1잔","55","9","0","2"],["블랙커피","1잔","5","1","0","0"],["소주","1잔","65","0","0","0"],["요거트","1개","90","13","4","2"],["우유","1컵","130","10","6","7"],["주스","1컵","110","26","1","0"],["치즈","1장","60","1","4","5"],["콜라","1캔","100","27","0","0"]]};
+const UNIT={}, F=Object.values(CAT).flat().map(x=>{UNIT[x[0]]=x[1];return [x[0],+x[2],+x[3],+x[4],+x[5]]}).sort((a,b)=>b[0].length-a[0].length);
 const TIME=/(아침|점심|저녁|오전|오후|낮|밤)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?\s*(에|쯤)?/;
 const AMT=/^\s*(?:은|는|을|를)?\s*(반\s*(?:공기|개|그릇|줄|잔|컵|마리|조각|모)?|(한|두|세|\d+)\s*(?:공기|개|그릇|줄|잔|컵|마리|조각|모|인분))/;
 function analyze(t){
   let rest=t.replace(TIME,' '), items=[];
-  for(const f of F){let i;while((i=rest.indexOf(f[0]))>=0){
+  const find=n=>{if(n.length>1||n==='밥')return rest.indexOf(n);const m=new RegExp('(^|[\\s,|])'+n+'(?=$|[\\s,.]|을|를|은|는|이랑|랑|하고|과|와|도)').exec(rest);return m?m.index+m[1].length:-1};
+  for(const f of F){let i;while((i=find(f[0]))>=0){
     let after=rest.slice(i+f[0].length), m=after.match(AMT), q=1;
     if(m){q=m[1].startsWith('반')?0.5:({'한':1,'두':2,'세':3}[m[2]]||+m[2]);after=after.slice(m[0].length);}
     items.push({name:f[0],q,v:f.slice(1).map(x=>x*q)});rest=rest.slice(0,i)+' | '+after;}}
@@ -110,11 +112,11 @@ function addMeal(meal,t,text,sum){
   db.meals.push({d,t,meal,text,sum,due:!old.length&&turnOf(new Date())===meal?at+(120-MEAL_MIN)*6e4:null});store();return true;
 }
 ['vmeal','mmeal','imeal'].forEach(id=>N.forEach((n,i)=>$(id).add(new Option(n,i))));
-F.map(f=>f[0]).sort().forEach(n=>$('food').add(new Option(n,n)));
+Object.entries(CAT).forEach(([g,list])=>{const o=document.createElement('optgroup');o.label=g;list.forEach(x=>o.appendChild(new Option(x[0]+' ('+x[1]+')',x[0])));$('food').appendChild(o)});
 function resetTimes(){['gtime','itime'].forEach(i=>$(i).value=nowt());['mmeal','imeal'].forEach(i=>$(i).value=byHour(new Date().getHours()))}
 const pick=()=>{const f=F.find(x=>x[0]===$('food').value),q=+$('qty').value;return {name:f[0],q,v:f.slice(1).map(x=>Math.round(x*q))}};
 const preview=t=>{$('preview').textContent=t;$('preview').hidden=!t};
-const show=()=>{if(!$('food').value)return preview('');const p=pick();preview(p.name+' '+p.q+'인분 · 약 '+p.v[0]+' kcal · 탄수화물 '+p.v[1]+'g · 단백질 '+p.v[2]+'g · 지방 '+p.v[3]+'g')};
+const show=()=>{if(!$('food').value)return preview('');const p=pick();preview(p.name+' '+p.q+'인분 (1인분 = '+UNIT[p.name]+') · 약 '+p.v[0]+' kcal · 탄수화물 '+p.v[1]+'g · 단백질 '+p.v[2]+'g · 지방 '+p.v[3]+'g')};
 $('food').add(new Option('선택하세요',''),0);$('food').value='';
 $('food').onchange=$('qty').onchange=show;
 $('msave').onclick=()=>{if(!$('food').value)return alert('음식을 먼저 골라주세요');const p=pick();if(addMeal(+$('mmeal').value,nowt(),p.name+' '+p.q+'인분',p.v)){$('food').value='';show()}};
@@ -192,16 +194,23 @@ let ac=null,beeper=null,ringing=null,snooze=0;
 function sound(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();return ac}catch(e){return null}}
 // 부드러운 알람음(도-미-솔)과 음성 안내
 let rings=0;
+// 안드로이드 Chrome에서는 speak 직전의 cancel이 음성을 삼킬 수 있어 호출하지 않는다
+let voice=null;
+function say(){if(!window.speechSynthesis)return false;speechSynthesis.resume();voice=new SpeechSynthesisUtterance('혈당 체크할 시간이에요');voice.lang='ko-KR';voice.rate=0.9;
+  const k=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));if(k)voice.voice=k;
+  voice.onerror=e=>console.log('tts',e.error);speechSynthesis.speak(voice);return true}
+if(window.speechSynthesis)speechSynthesis.getVoices();
 function beep(){
   if(!sound())return;
   [523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*0.28;o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.5,t+0.04);g.gain.exponentialRampToValueAtTime(0.0001,t+0.9);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1)});
-  if(window.speechSynthesis&&!(rings++%2)){const u=new SpeechSynthesisUtterance('혈당 체크할 시간이에요');u.lang='ko-KR';u.rate=0.9;setTimeout(()=>{if(ringing){speechSynthesis.cancel();speechSynthesis.speak(u)}},1800)}
+  if(window.speechSynthesis&&!(rings++%2))setTimeout(()=>{if(ringing)say()},1800);
 }
 document.addEventListener('click',()=>{sound();if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})});
 function ring(r){ringing=r;$('amsg').textContent=r.test?'혈당 체크할 시간이에요 (시험)':'혈당 체크할 시간이에요 😊 '+N[r.meal]+' 식후 ('+hm(new Date(r.due))+')';$('asugar').value='';$('alarm').style.display='flex';beep();clearInterval(beeper);beeper=setInterval(beep,3000)}
 function stop(){ringing=null;clearInterval(beeper);$('alarm').style.display='none';render()}
 $('done').onclick=()=>{if(!ringing.test&&!addSugar(N[ringing.meal]+' 식후',nowt(),+$('asugar').value))return;stop()};
 $('later').onclick=()=>{const t=ringing;if(t.test)setTimeout(()=>ring(t),3e5);else snooze=Date.now()+3e5;stop()};
+$('vtest').onclick=()=>{if(!say())alert('이 브라우저는 음성 안내를 지원하지 않아요')};
 $('test').onclick=()=>{sound();setTimeout(()=>ring({test:true}),10000)};
 setInterval(()=>{if(ringing||Date.now()<snooze)return;const r=waiting().find(r=>Date.now()>=r.due);if(r)ring(r)},3000);
 document.querySelector('[data-t="meal"]').click();range(1);render();setInterval(render,60000);
