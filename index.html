@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>식사 기록과 혈당 알림</title>
+<style>
+body{margin:0;background:#f5f6f8;color:#17202b;font:22px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:16px}
+h1{font-size:30px;margin:8px 0}
+button,input,textarea{font:inherit;border-radius:12px;border:2px solid #17202b;padding:12px;box-sizing:border-box;background:#fff;color:#17202b}
+button{min-height:64px;font-weight:700}
+textarea,input{width:100%}
+.row{display:flex;gap:10px;margin:10px 0}.row>*{flex:1}
+.on,.go{background:#17202b;color:#fff}
+.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;border:1px solid #c9ced6;white-space:pre-line}
+#alarm{position:fixed;inset:0;background:#7a1012;color:#fff;display:none;flex-direction:column;justify-content:center;padding:32px;gap:18px;text-align:center;font-size:32px}
+small{font-size:17px;color:#4a5361}
+</style></head><body><main>
+<h1 id="today"></h1>
+<div class="card" id="turn"></div>
+<div class="row" id="meals"><button data-m="0">아침</button><button data-m="1">점심</button><button data-m="2">저녁</button></div>
+<textarea id="text" rows="3" placeholder="여기를 누르고 키보드의 마이크로 말하세요. 예) 12시 30분에 현미밥 반 공기, 된장국, 고등어구이"></textarea>
+<div class="row"><button id="mic">🎤 말하기</button><button id="calc" class="go">계산하기</button></div>
+<div id="confirm" hidden><div class="card" id="result"></div>
+<label>식사 시작 시간<input type="time" id="time"></label>
+<div class="row"><button id="save" class="go">맞아요, 저장</button></div></div>
+<div class="card" id="status"></div>
+<div class="row"><button id="test">알림 소리 시험 (10초 뒤)</button></div>
+<h1>최근 기록</h1><div id="list"></div>
+<small>영양성분은 대략적인 추정치예요. 알림은 이 화면이 켜져 있을 때만 울려요. 기록은 이 태블릿에만 저장돼요.</small>
+</main>
+<div id="alarm"><div id="amsg"></div><input type="number" id="sugar" inputmode="numeric" placeholder="혈당 (mg/dL)"><button id="done">저장하고 알림 끄기</button><button id="later">5분 뒤 다시 알림</button></div>
+<script>
+const $=id=>document.getElementById(id), N=['아침','점심','저녁'];
+// 이름, 열량 kcal, 탄수화물, 단백질, 지방 (1인분 대략치)
+const F=[['현미밥',300,64,7,2],['잡곡밥',300,63,8,2],['쌀밥',310,68,6,1],['흰밥',310,68,6,1],['비빔밥',560,90,18,13],['김밥',450,65,13,14],['밥',300,66,6,1],['된장국',60,5,4,2],['된장찌개',150,9,11,7],['김치찌개',200,9,15,11],['미역국',80,4,5,5],['김치',20,3,1,0],['나물',50,4,2,3],['고등어구이',220,0,21,15],['생선구이',200,0,20,13],['계란후라이',90,1,6,7],['계란',70,1,6,5],['두부',100,3,10,6],['닭가슴살',110,0,23,1],['불고기',300,12,25,17],['삼겹살',500,0,25,44],['라면',500,78,10,17],['국수',400,75,13,4],['식빵',150,27,5,2],['고구마',170,40,2,0],['사과',100,26,0,0],['바나나',90,23,1,0],['우유',130,10,6,7],['두유',120,10,7,6],['샐러드',80,10,3,4]].sort((a,b)=>b[0].length-a[0].length);
+const TIME=/(아침|점심|저녁|오전|오후|낮|밤)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?\s*(에|쯤)?/;
+const AMT=/^\s*(?:은|는|을|를)?\s*(반\s*(?:공기|개|그릇|줄|잔|컵|마리|조각|모)?|(한|두|세|\d+)\s*(?:공기|개|그릇|줄|잔|컵|마리|조각|모|인분))/;
+function analyze(t){
+  let rest=t.replace(TIME,' '), items=[];
+  for(const f of F){let i;while((i=rest.indexOf(f[0]))>=0){
+    let after=rest.slice(i+f[0].length), m=after.match(AMT), q=1;
+    if(m){q=m[1].startsWith('반')?0.5:({'한':1,'두':2,'세':3}[m[2]]||+m[2]);after=after.slice(m[0].length);}
+    items.push({name:f[0],q,v:f.slice(1).map(x=>x*q)});rest=rest.slice(0,i)+' | '+after;}}
+  const unknown=rest.split(/[|,.\s]+/).map(w=>w.replace(/^(이랑|랑|하고|과|와)$/,'')).filter(w=>w.length>1&&!/^(먹었|먹음|그리고|아침|점심|저녁|식사|이랑|하고|조금)/.test(w));
+  const sum=[0,1,2,3].map(k=>Math.round(items.reduce((s,x)=>s+x.v[k],0)));
+  return {items,unknown,sum};
+}
+const load=()=>{try{return JSON.parse(localStorage.getItem('rec')||'[]')}catch(e){return []}};
+let recs=load(), meal=0, cur=null, ringing=null, snooze={}, ac=null, beeper=null;
+const store=()=>{try{localStorage.setItem('rec',JSON.stringify(recs))}catch(e){alert('저장하지 못했어요')}};
+const pad=n=>String(n).padStart(2,'0');
+const day=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const turnOf=d=>{const n=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,23))/864e5);return((n%3)+3)%3};
+function pick(i){meal=i;[...$('meals').children].forEach((b,k)=>b.className=k===i?'on':'');$('confirm').hidden=true}
+[...$('meals').children].forEach(b=>b.onclick=()=>pick(+b.dataset.m));
+function sound(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();return ac}catch(e){return null}}
+function beep(){if(!sound())return;const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start();o.stop(ac.currentTime+0.6)}
+document.addEventListener('click',()=>{sound();if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('mic').onclick=()=>{const fail=()=>{$('text').focus();alert('이 버튼은 여기서 안 돼요. 키보드의 마이크를 눌러 말해주세요.')};if(!SR)return fail();const r=new SR();r.lang='ko-KR';r.onresult=e=>{$('text').value=e.results[0][0].transcript;$('calc').click()};r.onerror=fail;r.start()};
+$('calc').onclick=()=>{
+  const t=$('text').value.trim();if(!t)return;
+  cur=analyze(t);const s=cur.sum;
+  $('result').textContent=N[meal]+' 식사\n'+(cur.items.map(x=>'• '+x.name+' × '+x.q).join('\n')||'알아들은 음식이 없어요')+
+   (cur.items.length?'\n\n약 '+s[0]+' kcal · 탄수화물 '+s[1]+'g · 단백질 '+s[2]+'g · 지방 '+s[3]+'g':'')+
+   (cur.unknown.length?'\n\n⚠ 계산에서 빠진 말: '+cur.unknown.join(', '):'');
+  const m=t.match(TIME);let v=hm(new Date());
+  if(m){let h=+m[2];if(/오후|저녁|밤/.test(m[1]||'')&&h<12)h+=12;if(/점심|낮/.test(m[1]||'')&&h<6)h+=12;const mi=m[3]==='반'?30:+(m[4]||0);if(h<24&&mi<60)v=pad(h)+':'+pad(mi)}
+  $('time').value=v;$('confirm').hidden=false;
+};
+$('save').onclick=()=>{
+  if(!cur||!$('time').value)return;
+  const at=new Date();const [h,m]=$('time').value.split(':');at.setHours(+h,+m,0,0);
+  if(at-Date.now()>36e5)return alert('식사 시간이 지금보다 늦어요. 확인해주세요.');
+  const d=day(at), old=recs.find(r=>r.d===d&&r.meal===meal);
+  if(old&&!confirm(N[meal]+' 기록이 이미 있어요. 바꿀까요?'))return;
+  recs=recs.filter(r=>r!==old);
+  recs.push({d,meal,at:+at,text:$('text').value.trim(),sum:cur.sum,unknown:cur.unknown,due:turnOf(at)===meal?+at+72e5:null,sugar:old?old.sugar:null});
+  store();$('text').value='';$('confirm').hidden=true;render();
+};
+function render(){
+  const now=new Date();
+  $('today').textContent=now.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  $('turn').textContent='오늘 식후 2시간 측정: '+N[turnOf(now)]+' 식사';
+  const w=recs.filter(r=>r.due&&!r.sugar).sort((a,b)=>a.due-b.due);
+  $('status').textContent=w.length?'⏰ '+hm(new Date(w[0].due))+'에 '+N[w[0].meal]+' 식후 혈당 알림':'예약된 알림이 없어요';
+  $('list').textContent='';
+  [...recs].sort((a,b)=>b.at-a.at).slice(0,30).forEach(r=>{const e=document.createElement('div');e.className='card';
+    e.textContent=r.d+' '+N[r.meal]+' '+hm(new Date(r.at))+'\n'+r.text+'\n약 '+r.sum[0]+' kcal (탄 '+r.sum[1]+' · 단 '+r.sum[2]+' · 지 '+r.sum[3]+' g)'+(r.unknown.length?' · 일부 음식 빠짐':'')+(r.sugar?'\n식후 혈당 '+r.sugar:'');$('list').appendChild(e)});
+}
+function ring(r){ringing=r;$('amsg').textContent=r.test?'알림 시험이에요':N[r.meal]+' 식후 2시간! 혈당을 재세요 ('+hm(new Date(r.due))+')';$('sugar').value='';$('alarm').style.display='flex';beep();clearInterval(beeper);beeper=setInterval(beep,1500)}
+function stop(){ringing=null;clearInterval(beeper);$('alarm').style.display='none';render()}
+$('done').onclick=()=>{if(!ringing.test){const v=+$('sugar').value;if(!(v>=20&&v<=600))return alert('혈당 숫자를 확인해주세요');ringing.sugar=v;store();if(v<70)alert('저혈당이에요. 주스 반~3/4컵을 드시고 15분 뒤 다시 재세요. 가족에게 알려주세요.')}stop()};
+$('later').onclick=()=>{snooze[ringing.at]=Date.now()+3e5;const t=ringing;stop();if(t.test)setTimeout(()=>ring(t),3e5)};
+$('test').onclick=()=>{sound();setTimeout(()=>ring({test:true,at:0,meal:0}),10000)};
+setInterval(()=>{if(ringing)return;const r=recs.find(r=>r.due&&!r.sugar&&Date.now()>=r.due&&Date.now()>=(snooze[r.at]||0)&&Date.now()-r.due<432e5);if(r)ring(r)},3000);
+pick(turnOf(new Date()));render();setInterval(render,60000);
+</script></body></html>
